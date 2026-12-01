@@ -1,0 +1,1 @@
+This module enforces SC-28, AU-3, AU-6, CM-6, and AC-3 on a single S3 bucket (paired with a dedicated access-log bucket in us-east-1, default encryption, versioning, full public-access blocking, and required compliance tags).
