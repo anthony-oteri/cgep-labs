@@ -1,0 +1,29 @@
+{
+  "creation_time": "2026-12-03T15:34:44+0000",
+  "default_kms_key": "projects/cgep-lab-ao-2026/locations/us-east1/keyRings/cgep-gcs-dev-dev-data-ao26/cryptoKeys/cgep-gcs-cmek-dev",
+  "default_storage_class": "STANDARD",
+  "generation": 1796312084297071209,
+  "labels": {
+    "compliance": "cgep-lab-2-4",
+    "environment": "dev",
+    "goog-terraform-provisioned": "true",
+    "managed_by": "terraform"
+  },
+  "location": "US-EAST1",
+  "location_type": "region",
+  "metageneration": 1,
+  "name": "cgep-dev-dev-data-ao26",
+  "public_access_prevention": "enforced",
+  "retention_policy": {
+    "effectiveTime": "2026-12-03T15:34:44.376000+00:00",
+    "retentionPeriod": "7776000"
+  },
+  "soft_delete_policy": {
+    "effectiveTime": "2026-12-03T15:34:44.376000+00:00",
+    "retentionDurationSeconds": "604800"
+  },
+  "storage_url": "gs://cgep-dev-dev-data-ao26/",
+  "uniform_bucket_level_access": true,
+  "update_time": "2026-12-03T15:34:44+0000",
+  "versioning_enabled": true
+}

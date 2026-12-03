@@ -1,0 +1,54 @@
+{
+  "bucket_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "cgep-dev-dev-data-ao26"
+  },
+  "bucket_url": {
+    "sensitive": false,
+    "type": "string",
+    "value": "gs://cgep-dev-dev-data-ao26"
+  },
+  "compliance_attestation": {
+    "sensitive": false,
+    "type": [
+      "object",
+      {
+        "cmek_encryption_enabled": "bool",
+        "environment": "string",
+        "key_rotation_period_seconds": "number",
+        "public_access_prevention": "string",
+        "required_labels": [
+          "object",
+          {
+            "compliance": "string",
+            "environment": "string",
+            "managed_by": "string"
+          }
+        ],
+        "retention_period_seconds": "number",
+        "uniform_bucket_level_access": "bool",
+        "versioning_enabled": "bool"
+      }
+    ],
+    "value": {
+      "cmek_encryption_enabled": true,
+      "environment": "dev",
+      "key_rotation_period_seconds": 7776000,
+      "public_access_prevention": "enforced",
+      "required_labels": {
+        "compliance": "cgep-lab-2-4",
+        "environment": "dev",
+        "managed_by": "terraform"
+      },
+      "retention_period_seconds": 7776000,
+      "uniform_bucket_level_access": true,
+      "versioning_enabled": true
+    }
+  },
+  "kms_key_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "projects/cgep-lab-ao-2026/locations/us-east1/keyRings/cgep-gcs-dev-dev-data-ao26/cryptoKeys/cgep-gcs-cmek-dev"
+  }
+}
