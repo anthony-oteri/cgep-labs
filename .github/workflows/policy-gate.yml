@@ -1,0 +1,64 @@
+name: Policy-as-Code Compliance Gate
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - 'policies/**'
+      - '.github/workflows/policy-gate.yml'
+  workflow_dispatch:
+
+jobs:
+  opa-policy-gate:
+    name: Evaluate Terraform Plan Against NIST Controls
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Open Policy Agent (OPA)
+        uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+
+      - name: Run Rego policy unit tests
+        run: opa test -v policies/
+
+      - name: Evaluate Terraform plan fixture
+        id: opa_eval
+        run: |
+          mkdir -p evidence/lab-3-4
+          opa eval --format=raw \
+            -d policies/ \
+            -i terraform/primitives/policy-fixture/plan.json \
+            "data.compliance.gate.result" > evidence/lab-3-4/gate-eval.json
+
+          cat evidence/lab-3-4/gate-eval.json
+
+          PASSED=$(jq -r '.passed' evidence/lab-3-4/gate-eval.json)
+          TOTAL=$(jq -r '.total_violations' evidence/lab-3-4/gate-eval.json)
+
+          {
+            echo "## CGE-P Policy-as-Code Gate Summary"
+            echo ""
+            echo "| Metric | Value |"
+            echo "| --- | --- |"
+            echo "| **Status** | $([ "$PASSED" = "true" ] && echo "PASSED" || echo "BLOCKED") |"
+            echo "| **Total Violations** | $TOTAL |"
+            echo "| **Target Plan** | \`terraform/primitives/policy-fixture/plan.json\` |"
+            echo ""
+            if [ "$TOTAL" -gt 0 ]; then
+              echo "### Detected Policy Violations"
+              jq -r '.violations[] | "- \(.)"' evidence/lab-3-4/gate-eval.json
+            else
+              echo "All NIST SP 800-53 checks (SC-28, AC-3, CM-6) passed."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$PASSED" != "true" ]; then
+            echo "::error::Policy-as-Code gate failed with $TOTAL violation(s)."
+            exit 1
+          fi
