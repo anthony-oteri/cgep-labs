@@ -1,0 +1,109 @@
+name: GRC Gate & Evidence Vault
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "terraform/**"
+      - "policies/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  grc-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: "v2.2.4"
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::955530181678:role/cgep-grc-gate
+          aws-region: us-east-1
+
+      - name: Prepare evidence directory
+        if: always()
+        run: |
+          mkdir -p evidence/lab-4-3 evidence/lab-4-4
+          echo "run_id=${GITHUB_RUN_ID}" > evidence/lab-4-3/run.txt
+          echo "sha=${GITHUB_SHA}" >> evidence/lab-4-3/run.txt
+
+      - name: Run policy checks
+        id: policy
+        continue-on-error: true
+        run: |
+          if [ -f scripts/policy-gate.sh ]; then
+            bash scripts/policy-gate.sh | tee evidence/lab-4-3/policy-gate.txt
+          else
+            echo "No scripts/policy-gate.sh found; skipping" | tee evidence/lab-4-3/policy-gate.txt
+          fi
+
+      - name: Bundle, sign, and upload evidence to vault
+        if: always()
+        env:
+          VAULT: ${{ vars.EVIDENCE_VAULT }}
+        run: |
+          set -euo pipefail
+          RUN_ID="${GITHUB_RUN_ID}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUNDLE="evidence-${RUN_ID}-${SHORT_SHA}.tar.gz"
+          PREFIX="runs/${RUN_ID}"
+
+          tar -czf "${BUNDLE}" -C evidence lab-4-3
+          sha256sum "${BUNDLE}" | awk '{print $1}' > "${BUNDLE}.sha256"
+
+          cosign sign-blob \
+            --yes \
+            --bundle "${BUNDLE}.sig.bundle" \
+            "${BUNDLE}"
+
+          cat <<JSON > receipt.json
+          {
+            "run_id": "${RUN_ID}",
+            "repository": "${GITHUB_REPOSITORY}",
+            "sha": "${GITHUB_SHA}",
+            "actor": "${GITHUB_ACTOR}",
+            "vault": "${VAULT}",
+            "bundle": "${BUNDLE}",
+            "sha256": "$(cat "${BUNDLE}.sha256")",
+            "signed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          JSON
+
+          aws s3 cp "${BUNDLE}" "s3://${VAULT}/${PREFIX}/${BUNDLE}"
+          aws s3 cp "${BUNDLE}.sha256" "s3://${VAULT}/${PREFIX}/${BUNDLE}.sha256"
+          aws s3 cp "${BUNDLE}.sig.bundle" "s3://${VAULT}/${PREFIX}/${BUNDLE}.sig.bundle"
+          aws s3 cp receipt.json "s3://${VAULT}/${PREFIX}/receipt.json"
+
+          cp receipt.json evidence/lab-4-4/receipt.json
+
+      - name: Upload workflow artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grc-evidence-${{ github.run_id }}
+          path: |
+            evidence/lab-4-3/
+            evidence/lab-4-4/
+
+      - name: Enforce gate
+        if: always()
+        run: |
+          if [ "${{ steps.policy.outcome }}" != "success" ]; then
+            echo "Policy gate failed for run ${{ github.run_id }}"
+            exit 1
+          fi
