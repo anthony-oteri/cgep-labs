@@ -29,31 +29,6 @@ jobs:
         with:
           cosign-release: "v2.2.4"
 
-      - name: Print OIDC token claims
-        env:
-          REQUEST_URL: ${{ actions.id_token_request_url }}
-          REQUEST_TOKEN: ${{ actions.id_token_request_token }}
-        run: |
-          set -euo pipefail
-          RESP=$(curl -sS -H "Authorization: bearer ${REQUEST_TOKEN}" "${REQUEST_URL}&audience=sts.amazonaws.com")
-          TOKEN=$(printf "%s" "$RESP" | sed -n "s/.*\"value\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
-          PAYLOAD=$(printf "%s" "$TOKEN" | cut -d. -f2)
-          PAD=$(( (4 - (${#PAYLOAD} % 4)) % 4 ))
-          PAYLOAD="${PAYLOAD}$(printf "=%.0s" $(seq 1 $PAD))"
-          printf "%s" "$PAYLOAD" | tr "_-" "/+" | base64 -d 2>/dev/null || true
-          echo ""
-
-      - name: Print OIDC token claims
-        run: |
-          set -euo pipefail
-          RESP=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
-          TOKEN=$(printf "%s" "$RESP" | sed -n "s/.*\"value\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
-          PAYLOAD=$(printf "%s" "$TOKEN" | cut -d. -f2)
-          PAD=$(( (4 - (${#PAYLOAD} % 4)) % 4 ))
-          PAYLOAD="${PAYLOAD}$(printf "=%.0s" $(seq 1 $PAD))"
-          printf "%s" "$PAYLOAD" | tr "_-" "/+" | base64 -d 2>/dev/null || true
-          echo ""
-
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
