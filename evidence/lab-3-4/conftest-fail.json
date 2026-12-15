@@ -1,0 +1,35 @@
+[
+[
+	{
+		"filename": "C:/Users/antho/AppData/Local/Temp/broken/plan.json",
+		"namespace": "compliance.sc28_aws",
+		"successes": 1
+	}
+],[
+	{
+		"filename": "C:/Users/antho/AppData/Local/Temp/broken/plan.json",
+		"namespace": "compliance.ac3_aws",
+		"successes": 0,
+		"failures": [
+			{
+				"msg": "AC-3 (AWS): Public access block 'aws_s3_bucket_public_access_block.log' must set 'block_public_acls' to true",
+				"metadata": {
+					"query": "data.compliance.ac3_aws.deny"
+				}
+			},
+			{
+				"msg": "AC-3 (AWS): Public access block 'aws_s3_bucket_public_access_block.primary' must set 'block_public_acls' to true",
+				"metadata": {
+					"query": "data.compliance.ac3_aws.deny"
+				}
+			}
+		]
+	}
+],[
+	{
+		"filename": "C:/Users/antho/AppData/Local/Temp/broken/plan.json",
+		"namespace": "compliance.cm6_aws",
+		"successes": 1
+	}
+]
+]
